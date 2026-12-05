@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -26,9 +28,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.delay
 import org.example.project.model.Star
 import org.example.project.model.StarCatalog
+import org.example.project.platform.copyToClipboard
 import org.example.project.sonification.Composition
+import org.example.project.sonification.CompositionCodec
 import org.example.project.sonification.ConstellationComposer
 import org.example.project.sonification.PlayMode
 import org.example.project.sonification.SequenceNode
@@ -224,6 +229,88 @@ fun OriginalScreen(
                             .padding(horizontal = SpaceM, vertical = SpaceS)
                     )
                 }
+            }
+
+            // ── Share & load ───────────────────────────────────
+            var shareCode by remember { mutableStateOf<String?>(null) }
+            var loadText by remember { mutableStateOf("") }
+            var toast by remember { mutableStateOf<String?>(null) }
+
+            LaunchedEffect(toast) {
+                if (toast != null) { delay(2200); toast = null }
+            }
+
+            Spacer(Modifier.height(SpaceL))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(GlassBorder))
+            Spacer(Modifier.height(SpaceL))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(SpaceM), verticalAlignment = Alignment.CenterVertically) {
+                FlatButton(
+                    label = "Share",
+                    emphasised = ordered.isNotEmpty(),
+                    onClick = {
+                        if (ordered.isNotEmpty()) {
+                            val code = CompositionCodec.encode(composition())
+                            shareCode = code
+                            toast = if (copyToClipboard(code)) "Composition code copied!"
+                                    else "Copy unavailable — select the code below"
+                        }
+                    }
+                )
+            }
+
+            shareCode?.let { code ->
+                Spacer(Modifier.height(SpaceS))
+                Text(
+                    code,
+                    style = DataStyle.copy(color = GoldDeep, fontSize = CaptionStyle.fontSize),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(CornerS))
+                        .border(androidx.compose.foundation.BorderStroke(1.dp, GlassBorder), RoundedCornerShape(CornerS))
+                        .padding(SpaceM)
+                )
+            }
+
+            Spacer(Modifier.height(SpaceL))
+            Text("LOAD A CODE", style = LabelStyle.copy(color = InkSoft))
+            Spacer(Modifier.height(SpaceS))
+            Row(horizontalArrangement = Arrangement.spacedBy(SpaceS), verticalAlignment = Alignment.CenterVertically) {
+                CodeField(
+                    value = loadText,
+                    onValueChange = { loadText = it },
+                    modifier = Modifier.weight(1f)
+                )
+                FlatButton(
+                    label = "Load",
+                    emphasised = loadText.isNotBlank(),
+                    onClick = {
+                        val decoded = CompositionCodec.decode(loadText)
+                        if (decoded == null || decoded.isEmpty) {
+                            toast = "Invalid code"
+                        } else {
+                            selected.clear()
+                            selected.addAll(decoded.nodes.map { it.star.id })
+                            playMode = decoded.mode
+                            decoded.nodes.firstOrNull()?.let {
+                                noteMs = it.durationMs
+                                gapMs = it.restMs
+                            }
+                            loadText = ""
+                            toast = "Loaded ${decoded.nodes.size} stars"
+                        }
+                    }
+                )
+            }
+
+            toast?.let {
+                Spacer(Modifier.height(SpaceM))
+                Text(
+                    it,
+                    style = CaptionStyle.copy(color = GoldDeep),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
@@ -434,6 +521,36 @@ private fun StepButton(glyph: String, onClick: () -> Unit) {
             .glass(RoundedCornerShape(CornerS))
             .clickable(onClick = onClick)
             .wrapContentHeight(Alignment.CenterVertically)
+    )
+}
+
+@Composable
+private fun CodeField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        textStyle = DataStyle.copy(color = Ink, fontSize = CaptionStyle.fontSize),
+        cursorBrush = SolidColor(GoldDeep),
+        modifier = modifier
+            .glass(RoundedCornerShape(CornerS))
+            .padding(horizontal = SpaceM, vertical = SpaceM),
+        decorationBox = { inner ->
+            Box(contentAlignment = Alignment.CenterStart) {
+                if (value.isEmpty()) {
+                    Text(
+                        "paste SOS://…",
+                        style = DataStyle.copy(color = InkFaint, fontSize = CaptionStyle.fontSize),
+                        maxLines = 1
+                    )
+                }
+                inner()
+            }
+        }
     )
 }
 
