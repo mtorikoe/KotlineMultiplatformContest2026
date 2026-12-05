@@ -22,11 +22,13 @@ import org.example.project.model.StarCatalog
 import org.example.project.platform.PlatformAudio
 import org.example.project.platform.NoAudio
 import org.example.project.sonification.Composition
+import org.example.project.sonification.PlayMode
+import org.example.project.sonification.SequenceNode
 import org.example.project.sonification.SonificationEngine
 import org.example.project.sonification.StarSound
 import org.example.project.sonification.WaveformRenderer
 
-enum class Tab { HOME, CATALOG, ORIGINAL }
+enum class Tab { HOME, CATALOG, CHART, ORIGINAL }
 
 private const val SAMPLE_RATE = 44100
 
@@ -107,6 +109,21 @@ fun StellarSynthApp(audio: PlatformAudio = NoAudio) {
                                 modifier = Modifier.widthIn(max = MaxContentWidth)
                             )
                         }
+                        Tab.CHART -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            HRDiagramScreen(
+                                stars = StarCatalog.stars,
+                                playingStarId = playingStarId,
+                                onStarSelect = { star -> playStar(star); openStar = star },
+                                onPlayRegion = { region ->
+                                    playComposition(Composition(region.map { SequenceNode(it) }, PlayMode.LAYER))
+                                },
+                                onSweep = { order ->
+                                    playComposition(Composition(order.map { SequenceNode(it) }, PlayMode.SEQUENCE))
+                                },
+                                onStop = { stopPlaying() },
+                                modifier = Modifier.widthIn(max = MaxContentWidth)
+                            )
+                        }
                         Tab.ORIGINAL -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             OriginalScreen(
                                 stars = StarCatalog.stars,
@@ -123,6 +140,7 @@ fun StellarSynthApp(audio: PlatformAudio = NoAudio) {
                         items = listOf(
                             NavItem("Home", IconHomeOutline, IconHomeFilled),
                             NavItem("Catalog", IconCatalogOutline, IconCatalogFilled),
+                            NavItem("Chart", IconChartOutline, IconChartFilled),
                             NavItem("Original", IconOriginalOutline, IconOriginalFilled),
                         ),
                         selectedIndex = tab.ordinal,
