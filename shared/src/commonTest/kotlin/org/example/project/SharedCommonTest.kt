@@ -2,6 +2,7 @@ package org.example.project
 
 import org.example.project.model.StarCatalog
 import org.example.project.sonification.Composition
+import org.example.project.sonification.CompositionCodec
 import org.example.project.sonification.ConstellationComposer
 import org.example.project.sonification.PlayMode
 import org.example.project.sonification.SequenceNode
@@ -9,6 +10,7 @@ import org.example.project.sonification.SonificationEngine
 import org.example.project.sonification.WaveformRenderer
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class SharedCommonTest {
@@ -74,6 +76,34 @@ class SharedCommonTest {
         // Orion in the catalog: Betelgeuse (coolest) first, Bellatrix (hottest) last.
         assertEquals("betelgeuse", orion.first().id)
         assertEquals("bellatrix", orion.last().id)
+    }
+
+    @Test
+    fun codecEncodesExpectedFormat() {
+        val comp = Composition(
+            nodes = listOf(SequenceNode(sun, 800, 200), SequenceNode(vega, 800, 200)),
+            mode = PlayMode.SEQUENCE
+        )
+        assertEquals("SOS://SUN-VEG/T800/G200/SEQ", CompositionCodec.encode(comp))
+    }
+
+    @Test
+    fun codecRoundTripsStarsOrderTempoAndMode() {
+        val orion = ConstellationComposer.compose("Orion", mode = PlayMode.LAYER, durationMs = 600, restMs = 100)
+        val decoded = CompositionCodec.decode(CompositionCodec.encode(orion))!!
+
+        assertEquals(orion.mode, decoded.mode)
+        assertEquals(orion.nodes.map { it.star.id }, decoded.nodes.map { it.star.id })
+        assertEquals(600L, decoded.nodes.first().durationMs)
+        assertEquals(100L, decoded.nodes.first().restMs)
+    }
+
+    @Test
+    fun codecRejectsGarbageButToleratesWhitespace() {
+        assertNull(CompositionCodec.decode("not a code"))
+        assertNull(CompositionCodec.decode("SOS://ZZZ/T800/G200/SEQ"))  // no known stars
+        val ok = CompositionCodec.decode("  SOS://SIR-VEG/T800/G200/SEQ  ")
+        assertEquals(listOf("sirius", "vega"), ok!!.nodes.map { it.star.id })
     }
 
     @Test
