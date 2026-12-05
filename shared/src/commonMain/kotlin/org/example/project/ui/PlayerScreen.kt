@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.example.project.model.Star
 import org.example.project.sonification.SonificationEngine
+import org.example.project.sonification.WaveformRenderer
 
 @Composable
 fun PlayerScreen(
@@ -29,6 +30,8 @@ fun PlayerScreen(
     modifier: Modifier = Modifier
 ) {
     val sound = remember(star) { SonificationEngine.parameterize(star) }
+    // The very PCM buffer the engine plays — the visualizer reads it directly.
+    val samples = remember(star) { WaveformRenderer.render(sound) }
 
     Column(
         modifier = modifier
@@ -53,6 +56,18 @@ fun PlayerScreen(
         }
 
         Spacer(Modifier.height(SpaceXl))
+
+        WaveformVisualizer(
+            samples = samples,
+            isPlaying = isPlaying,
+            color = star.spectralClass.starColor.toColor(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = MaxContentWidth)
+                .height(72.dp)
+        )
+
+        Spacer(Modifier.height(SpaceM))
 
         StarVisualization(star = star, isPlaying = isPlaying)
 
