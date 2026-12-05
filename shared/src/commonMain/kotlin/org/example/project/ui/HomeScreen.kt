@@ -21,12 +21,17 @@ fun HomeScreen(
 ) {
     var picked by remember { mutableStateOf<Star?>(null) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = SpaceM),
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        // The sky owns most of the viewport so it reads as the hero, not a small
+        // square — while the detail below stays scrollable.
+        val skyHeight = (maxHeight * 0.62f).coerceIn(340.dp, 760.dp)
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = SpaceM),
+        ) {
         Spacer(Modifier.height(SpaceXxl))
 
         // Slim wordmark — small, so the sky owns the top half.
@@ -38,11 +43,12 @@ fun HomeScreen(
 
         Spacer(Modifier.height(SpaceM))
 
-        // ── The live sky (square monitor) ──────────────────────
+        // ── The live sky (large monitor) ───────────────────────
         StarField(
             stars = stars,
             selected = picked,
             onSelect = { picked = it },
+            modifier = Modifier.fillMaxWidth().height(skyHeight),
         )
 
         Spacer(Modifier.height(SpaceM))
@@ -81,5 +87,6 @@ fun HomeScreen(
         TodayStar(star = today, onOpen = { onOpen(today) })
 
         Spacer(Modifier.height(SpaceXl))
+        }
     }
 }
