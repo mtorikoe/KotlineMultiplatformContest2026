@@ -3,13 +3,17 @@ package org.example.project.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -86,8 +90,9 @@ fun StellarSynthApp(audio: PlatformAudio = NoAudio) {
         Box(Modifier.fillMaxSize()) {
             StellarBackground()
 
-            Column(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize().weight(1f)) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+              Column(Modifier.fillMaxHeight().widthIn(max = MaxContentWidth)) {
+                Box(Modifier.fillMaxWidth().weight(1f)) {
                     when (tab) {
                         Tab.HOME -> HomeScreen(
                             stars = StarCatalog.stars,
@@ -115,23 +120,27 @@ fun StellarSynthApp(audio: PlatformAudio = NoAudio) {
                     selectedIndex = tab.ordinal,
                     onSelect = { tab = Tab.entries[it] }
                 )
+              }
             }
 
             // Detail / player pushed over the tabs
             openStar?.let { star ->
                 Box(Modifier.fillMaxSize()) {
                     StellarBackground()
-                    PlayerScreen(
-                        star = star,
-                        isPlaying = isPlaying && playingStarId == star.id,
-                        aiInterpretation = if (playingStarId == star.id) aiInterpretation.ifBlank { null } else null,
-                        onPlay = { playStar(star) },
-                        onStop = { stopPlaying() },
-                        onBack = {
-                            stopPlaying()
-                            openStar = null
-                        }
-                    )
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                        PlayerScreen(
+                            star = star,
+                            isPlaying = isPlaying && playingStarId == star.id,
+                            aiInterpretation = if (playingStarId == star.id) aiInterpretation.ifBlank { null } else null,
+                            onPlay = { playStar(star) },
+                            onStop = { stopPlaying() },
+                            onBack = {
+                                stopPlaying()
+                                openStar = null
+                            },
+                            modifier = Modifier.widthIn(max = MaxContentWidth)
+                        )
+                    }
                 }
             }
         }
