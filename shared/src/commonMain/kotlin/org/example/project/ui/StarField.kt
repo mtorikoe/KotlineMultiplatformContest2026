@@ -12,7 +12,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -88,27 +87,31 @@ fun StarField(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(1f)
             .clip(RoundedCornerShape(CornerM))
             .border(BorderStroke(1.dp, GlassBorder), RoundedCornerShape(CornerM))
     ) {
-        val side = constraints.maxWidth.toFloat()
-        val sky = side * SKY_FACTOR
-        val minPan = side - sky    // most-negative translation
-        fun clamp(o: Offset) = Offset(o.x.coerceIn(minPan, 0f), o.y.coerceIn(minPan, 0f))
+        // Sizing is driven by the caller (no longer a forced square). The sky is
+        // a square canvas larger than the longer viewport edge, so there is room
+        // to pan in both axes whatever the window shape.
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val sky = maxOf(w, h) * SKY_FACTOR
+        val minPanX = w - sky      // most-negative horizontal translation
+        val minPanY = h - sky      // most-negative vertical translation
+        fun clamp(o: Offset) = Offset(o.x.coerceIn(minPanX, 0f), o.y.coerceIn(minPanY, 0f))
         fun screenOf(id: String): Offset {
             val f = positions[id] ?: Offset(0.5f, 0.5f)
             return Offset(f.x * sky + pan.value.x, f.y * sky + pan.value.y)
         }
 
         // Centre the sky once we know the size; recentre when selection changes.
-        LaunchedEffect(side, selected) {
-            if (side <= 0f) return@LaunchedEffect
-            if (!centred) { pan.snapTo(clamp(Offset(minPan / 2f, minPan / 2f))); centred = true }
+        LaunchedEffect(w, h, selected) {
+            if (w <= 0f || h <= 0f) return@LaunchedEffect
+            if (!centred) { pan.snapTo(clamp(Offset(minPanX / 2f, minPanY / 2f))); centred = true }
             selected?.let { s ->
                 val f = positions[s.id] ?: return@let
                 pan.animateTo(
-                    clamp(Offset(side / 2f - f.x * sky, side / 2f - f.y * sky)),
+                    clamp(Offset(w / 2f - f.x * sky, h / 2f - f.y * sky)),
                     tween(500, easing = FastOutSlowInEasing)
                 )
             }

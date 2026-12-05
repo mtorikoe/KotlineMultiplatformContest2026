@@ -3,7 +3,6 @@ package org.example.project.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
@@ -90,37 +89,47 @@ fun StellarSynthApp(audio: PlatformAudio = NoAudio) {
         Box(Modifier.fillMaxSize()) {
             StellarBackground()
 
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-              Column(Modifier.fillMaxHeight().widthIn(max = MaxContentWidth)) {
+            Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     when (tab) {
+                        // Home's sky is full-bleed so it fills the screen; the
+                        // reading-heavy tabs stay capped to a comfortable width.
                         Tab.HOME -> HomeScreen(
                             stars = StarCatalog.stars,
                             today = today,
-                            onOpen = { openStar = it }
+                            onOpen = { openStar = it },
+                            modifier = Modifier.fillMaxSize()
                         )
-                        Tab.CATALOG -> CatalogScreen(
-                            playingStarId = playingStarId,
-                            onOpen = { openStar = it }
-                        )
-                        Tab.ORIGINAL -> OriginalScreen(
-                            stars = StarCatalog.stars,
-                            playing = combinedPlaying,
-                            onPlay = { playComposition(it) },
-                            onStop = { stopPlaying() }
-                        )
+                        Tab.CATALOG -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            CatalogScreen(
+                                playingStarId = playingStarId,
+                                onOpen = { openStar = it },
+                                modifier = Modifier.widthIn(max = MaxContentWidth)
+                            )
+                        }
+                        Tab.ORIGINAL -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            OriginalScreen(
+                                stars = StarCatalog.stars,
+                                playing = combinedPlaying,
+                                onPlay = { playComposition(it) },
+                                onStop = { stopPlaying() },
+                                modifier = Modifier.widthIn(max = MaxContentWidth)
+                            )
+                        }
                     }
                 }
-                BottomNav(
-                    items = listOf(
-                        NavItem("Home", IconHomeOutline, IconHomeFilled),
-                        NavItem("Catalog", IconCatalogOutline, IconCatalogFilled),
-                        NavItem("Original", IconOriginalOutline, IconOriginalFilled),
-                    ),
-                    selectedIndex = tab.ordinal,
-                    onSelect = { tab = Tab.entries[it] }
-                )
-              }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    BottomNav(
+                        items = listOf(
+                            NavItem("Home", IconHomeOutline, IconHomeFilled),
+                            NavItem("Catalog", IconCatalogOutline, IconCatalogFilled),
+                            NavItem("Original", IconOriginalOutline, IconOriginalFilled),
+                        ),
+                        selectedIndex = tab.ordinal,
+                        onSelect = { tab = Tab.entries[it] },
+                        modifier = Modifier.widthIn(max = MaxContentWidth)
+                    )
+                }
             }
 
             // Detail / player pushed over the tabs
