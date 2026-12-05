@@ -87,6 +87,77 @@ object WaveformRenderer {
         return mixed
     }
 
+    /**
+     * Render a [Composition] to one PCM buffer, honouring its [PlayMode].
+     *  • SEQUENCE → notes played back-to-back with silent rests ([renderSequence]).
+     *  • LAYER    → notes summed into a chord ([renderChord]).
+     */
+    fun renderComposition(composition: Composition, sampleRate: Int = SAMPLE_RATE): FloatArray =
+        when (composition.mode) {
+            PlayMode.SEQUENCE -> renderSequence(composition.nodes, sampleRate)
+            PlayMode.LAYER -> renderChord(
+                composition.nodes.map { SonificationEngine.parameterize(it.star) },
+                sampleRate = sampleRate
+            )
+        }
+
+    /**
+     * Render a melody: each node's star is voiced for its own [SequenceNode.durationMs],
+     * then a silent gap of [SequenceNode.restMs] is appended before the next note.
+     * The result is a single concatenated [FloatArray] — pure shared code.
+     */
+    fun renderSequence(
+        nodes: List<SequenceNode>,
+        sampleRate: Int = SAMPLE_RATE
+    ): FloatArray {
+        if (nodes.isEmpty()) return FloatArray(0)
+
+        val chunks = ArrayList<FloatArray>(nodes.size * 2)
+        var total = 0
+
+        for (node in nodes) {
+            val durSec = node.durationMs.coerceAtLeast(1L) / 1000f
+            val base = SonificationEngine.parameterize(node.star)
+            val note = render(
+                base.copy(durationSec = durSec, envelope = fitEnvelope(base.envelope, durSec)),
+                sampleRate
+            )
+            chunks.add(note)
+            total += note.size
+
+            val restSamples = (node.restMs.coerceAtLeast(0L) * sampleRate / 1000L).toInt()
+            if (restSamples > 0) {
+                chunks.add(FloatArray(restSamples))
+                total += restSamples
+            }
+        }
+
+        val out = FloatArray(total)
+        var pos = 0
+        for (chunk in chunks) {
+            chunk.copyInto(out, pos)
+            pos += chunk.size
+        }
+        return out
+    }
+
+    /**
+     * Shrink an envelope so attack + decay + release fit inside a short note,
+     * always leaving a little sustain. Keeps brief sequencer notes click-free
+     * instead of letting a giant's long release overrun the note length.
+     */
+    private fun fitEnvelope(env: Envelope, durationSec: Float): Envelope {
+        val span = env.attack + env.decay + env.release
+        val budget = durationSec * 0.85f
+        if (span <= budget || span <= 0f) return env
+        val k = budget / span
+        return env.copy(
+            attack = env.attack * k,
+            decay = env.decay * k,
+            release = env.release * k
+        )
+    }
+
     // ── Oscillators ────────────────────────────────────────────
 
     private fun oscillator(shape: WaveShape, freqHz: Float, t: Float): Float {

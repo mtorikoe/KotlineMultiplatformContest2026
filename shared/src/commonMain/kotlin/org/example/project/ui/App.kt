@@ -22,6 +22,7 @@ import org.example.project.model.Star
 import org.example.project.model.StarCatalog
 import org.example.project.platform.PlatformAudio
 import org.example.project.platform.NoAudio
+import org.example.project.sonification.Composition
 import org.example.project.sonification.SonificationEngine
 import org.example.project.sonification.StarSound
 import org.example.project.sonification.WaveformRenderer
@@ -75,14 +76,13 @@ fun StellarSynthApp(audio: PlatformAudio = NoAudio) {
         scheduleRevert(samples.size) { isPlaying = false; playingStarId = null }
     }
 
-    fun playCombined(stars: List<Star>) {
-        if (stars.isEmpty()) return
+    fun playComposition(composition: Composition) {
+        if (composition.isEmpty) return
         stopPlaying()
-        val sounds = stars.map { SonificationEngine.parameterize(it) }
-        val samples = WaveformRenderer.renderChord(sounds)
+        val samples = WaveformRenderer.renderComposition(composition)
         audio.playSamples(samples, SAMPLE_RATE)
         combinedPlaying = true
-        starsHeard += stars.size
+        starsHeard += composition.nodes.size
         scheduleRevert(samples.size) { combinedPlaying = false }
     }
 
@@ -105,8 +105,8 @@ fun StellarSynthApp(audio: PlatformAudio = NoAudio) {
                         )
                         Tab.ORIGINAL -> OriginalScreen(
                             stars = StarCatalog.stars,
-                            combinedPlaying = combinedPlaying,
-                            onPlayCombined = { playCombined(it) },
+                            playing = combinedPlaying,
+                            onPlay = { playComposition(it) },
                             onStop = { stopPlaying() }
                         )
                     }
